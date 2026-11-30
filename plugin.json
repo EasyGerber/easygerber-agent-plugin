@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "easygerber",
-  "version": "0.3.17",
+  "version": "0.3.18",
   "description": "AI PCB design, layout, and routing",
   "author": { "name": "EasyGerber", "url": "https://easygerber.com" },
   "homepage": "https://easygerber.com/agents",
@@ -78,7 +78,7 @@
         }
       },
       "publication": {
-        "release_notes": "EGT-2 Vela routes the copper for your AI-placed PCB. Ask to reroute an eligible EGT-1 board with its existing schematic and placements, then check the new layout for disconnected pins and other blocking issues."
+        "release_notes": "Shorter tool descriptions and worked examples guide your agent through finding parts, editing a board, showing its layout and exporting files. The agent workflow now explains how to apply a physical edit, preserve circuitry and follow up when routing is still running."
       }
     }
   }

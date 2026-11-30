@@ -17,7 +17,7 @@ code --install-extension easygerber.easygerber
 You can also install a reviewed release VSIX with **Extensions: Install from VSIX...** or:
 
 ```sh
-code --install-extension easygerber-vscode-extension-0.3.11.vsix
+code --install-extension easygerber-vscode-extension-0.3.18.vsix
 ```
 
 Open a new Chat session in Agent mode. Use `/easygerber` to load the PCB workflow, and keep normal tool approvals enabled. **MCP: List Servers** shows the extension's EasyGerber connection.
@@ -36,7 +36,7 @@ The board has no scheduled expiration. Its reference, viewer link, and export li
 
 ## Continue with your EasyGerber account
 
-Ask the agent to connect your existing EasyGerber account when you want to keep or continue working on the board. Complete normal OAuth consent and resume the same task; `save_board_to_account` with the same reference saves it into your account. GitHub/Copilot sign-in supplies model access and is separate from EasyGerber authorization.
+To find the board later, use the private Save to My Boards link or ask the agent to save it to your EasyGerber account. Complete normal OAuth consent and resume the same task; `save_board_to_account` with the same reference saves it into your account. GitHub/Copilot sign-in supplies model access and is separate from EasyGerber authorization.
 
 The extension does not require account authorization during guest setup, embed credentials, or request extra OAuth permissions. Account tools use the hosted service's normal authorization. If authorization pauses the operation, return to Chat and ask the agent to continue with the same board reference.
 
