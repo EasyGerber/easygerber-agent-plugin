@@ -1,6 +1,6 @@
 # EasyGerber for Claude
 
-Describe a circuit or share your firmware pinout. Claude places catalog parts. EGT-2 Vela routes the copper. Ask to reroute an eligible EGT-1 board with its saved placements and check for disconnected pins. Download Gerber, drill, BOM, placement or editable board files. Guest boards need no account.
+Describe a circuit or share your firmware pinout. Claude places catalog parts. EGT-2 Vela routes the copper. Ask to reroute an older board on current Vela with its saved placements and check for disconnected pins. Download Gerber, drill, BOM, placement or editable board files. Guest boards need no account.
 
 Try: “Create a small 3.3 V LED board, show a preview, and export manufacturing files.”
 
