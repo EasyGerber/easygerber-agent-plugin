@@ -16,7 +16,7 @@ Use the connected EasyGerber tools and their current schemas. Hosts may prefix t
 3. For a new board, generate one private `boardRef` as `egbr1_` followed by 32 cryptographically random bytes encoded as unpadded base64url. Call `create_board` with it, a fresh UUID `requestId`, a name, the complete schematic in `intent`, and the board size and every footprint position in `boardEdits`. EasyGerber routes between your placements. Use app defaults for other settings and hidden manufacturing constraints, including for test coupons.
 4. For an existing board, use its current revision with `update_board`. Read `get_board` if you need the latest revision or schematic. Send `boardEdits` for a physical change. For a schematic change, start from the returned `intent` and include everything to keep.
 5. Choose each printed label's position. Honor requests for all, none or selected labels. Otherwise prioritize connectors, ICs, switches and serviceable parts where space permits. Report nonblocking `placementIssues` from saves, checks or exports. Move a label or part to resolve a warning only at the user's request.
-6. A save normally returns the routed board and its check. Report any blocking issues from `validation`. If it returns `pollAfterSeconds`, follow `generation.id` with `get_generation`. Use `get_board({ boardRef, includePreview: true })` for a picture of the current layout. Return the requested board link or export. For a guest board, also offer the returned `saveToAccount.label` and complete `saveToAccount.url` so the user can find it in My Boards.
+6. A save normally returns the routed board and its check. Report any blocking issues from `validation`. If it returns `pollAfterSeconds`, follow the returned generation `id` with `get_generation`. Use `get_board({ boardRef, includePreview: true })` for a picture of the current layout. Return the requested board link or export. For a guest board, also offer the returned `saveToAccount.label` and complete `saveToAccount.url` so the user can find it in My Boards.
 
 The [workflow reference](#board-workflow) includes tested create and edit examples, placement, a table for interpreting save results, undo, and the differences between a manufacturing ZIP and an editable `.egb` backup.
 
@@ -56,7 +56,7 @@ For a new board, generate one private `boardRef` as `egbr1_` followed by 32 cryp
 
 Each `parts` entry is `[id, dbId, value]`, all strings. Choose a board-local `id` for each instance and copy `dbId` from the catalog result's `id`. The third entry is its value or display label. An optional fourth string gives a schematic designator that differs from the local ID. Each connection gives a net name, its class (`power`, `signal` or `ground`) and pins. For example, `["U1", "7"]` connects board instance U1 at catalog pad number "7". Copy the pad number from `pins[].number`.
 
-This two-resistor coupon uses the published Yageo RC0603FR-0710KL, a 10 kΩ 0603 resistor. Call `get_part` with `{ "id": "69bdbb02b86ba86cb74b6b68" }`. Bind its returned `data` to `resistor` and verify the MPN and pins `"1"` and `"2"`. Send these arguments to `create_board` with the private `boardRef` and fresh UUID `requestId` generated above. Guest and signed-in calls use the same arguments.
+This two-resistor coupon uses the published Yageo RC0603FR-0710KL, a 10 kΩ 0603 resistor. Call `get_part` with `{ "id": "69bdbb02b86ba86cb74b6b68" }`. Verify the MPN and pins `"1"` and `"2"` in its returned `data`, and keep the `id` from that data as `resistorId`. Send these arguments to `create_board` with the private `boardRef` and fresh UUID `requestId` generated above. Guest and signed-in calls use the same arguments.
 
 ```js
 const createArgs = {
@@ -64,7 +64,7 @@ const createArgs = {
   requestId,
   name: "Two-resistor coupon",
   intent: {
-    parts: [["first", resistor.id, "10k", "R1"], ["second", resistor.id, "10k", "R2"]],
+    parts: [["first", resistorId, "10k", "R1"], ["second", resistorId, "10k", "R2"]],
     connections: [
       { net: "IN", class: "signal", pins: [["first", "1"], ["second", "1"]] },
       { net: "OUT", class: "signal", pins: [["first", "2"], ["second", "2"]] },
@@ -142,7 +142,7 @@ Most saves start routing when needed, wait for it, and return the board and its 
 | Result | What to do |
 | --- | --- |
 | The layout is current and `validation` is present | Read `hasBlockingIssues` and report the actionable `blockingIssues`, or say the check found none. |
-| `pollAfterSeconds` is present | Wait that interval and call `get_generation` with the same `boardRef` and `generation.id` as `generationId`. If the ID was lost, omit it to read the active or latest job. Stop polling at completed, failed or cancelled. |
+| `pollAfterSeconds` is present | Wait that interval and call `get_generation` with the same `boardRef` and the returned generation `id` as `generationId`. If the ID was lost, omit it to read the active or latest job. Stop polling at completed, failed or cancelled. |
 | The job completed after polling or a direct `generate_layout` | Check the board at the returned `boardRevision`. If another edit superseded that job, read the latest board and follow its job. |
 | The layout is current and `validation` is null | If `layout.electricalRequirementsCurrent` is true, call `check_board_layout` at the current revision. Otherwise complete a fresh layout first. |
 | A save returned `layoutNotStarted` | The board was saved. Follow the reported reason. Correct a size or placement error with `update_board`, which starts layout. For `revision_conflict`, read `get_board`. For a capacity limit, wait `retryAfterSeconds` before retrying layout. |
@@ -156,11 +156,13 @@ Report nonblocking `placementIssues` using the `labelId` and reason. `placementI
 
 Call `export_board` with the latest revision. Use `format: "egb"` to back up the editable saved project directly, including a project with an incomplete or stale layout. Use `format: "manufacturing"` for the Gerber, drill, BOM and placement ZIP. Manufacturing export requires current geometry and applied electrical requirements. Use the current layout check to report any blocking issues to the user.
 
-Return the download from the top-level `url`. At the first guest board handoff and alongside a guest export, offer the returned `saveToAccount.label` and complete `saveToAccount.url` so the user can find the board in My Boards. A single link suffices when the preview and save offer share a URL. On older servers, use the original private viewer link when available. Keep download links and viewer links private to the user, including their capability fragments.
+Return the export link from the top-level `url`. At the first guest board handoff and alongside a guest export, offer the returned `saveToAccount.label` and complete `saveToAccount.url` so the user can find the board in My Boards. A single link suffices when the preview and save offer share a URL. On older servers, use the original private viewer link when available. Keep export links and viewer links private to the user, including their capability fragments.
 
-A stable download link refers to that exact export through later edits, deletion, guest cleanup or transfer to an account. It has no automatic expiry. Explicit revocation or removal of the file ends access. New exports require current board access and remain subject to document validation and size limits.
+A stable export link refers to that exact export through later edits, deletion, guest cleanup or transfer to an account. It has no automatic expiry. Explicit revocation or removal of the file ends access. New exports require current board access and remain subject to document validation and size limits.
 
-If the user requests a local file, the stable link opens a download page. A nonbrowser client can take the fragment token in memory and POST `{ "token": token }` to `/api/downloads/{artifactId}` on the link's origin. Set `Content-Type: application/json` and `Origin` to that origin. The response gives the `name` and a temporary storage `url`. Download that URL unchanged and keep tokens and signed URLs out of command history, diagnostics and public output. An expired storage URL can be refreshed from the same stable link. Respect revoked or unavailable links.
+If the user requests a local file, the stable link opens a page where they can save it. Respect revoked or unavailable links.
+
+A nonbrowser client can take the fragment token in memory and POST `{ "token": token }` to `/api/downloads/{artifactId}` on the link's origin. Set `Content-Type: application/json` and `Origin` to that origin. The response gives the `name` and a temporary storage `url`. Download that URL unchanged and keep tokens and signed URLs out of command history, diagnostics and public output. An expired storage URL can be refreshed from the same stable link.
 
 ## Private references and account access
 
