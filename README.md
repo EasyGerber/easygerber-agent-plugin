@@ -2,11 +2,13 @@
 
 [![Installer smoke tests](https://github.com/EasyGerber/easygerber-agent-plugin/actions/workflows/installer.yml/badge.svg)](https://github.com/EasyGerber/easygerber-agent-plugin/actions/workflows/installer.yml)
 
-Describe a circuit or share your firmware pinout, and your AI agent designs the board with EasyGerber. It places published catalog parts, EGT-3 Lyra routes the copper on up to eight layers, and you download Gerber, drill, BOM, placement, or editable board files. Guest boards need no account.
+Describe a circuit or share your firmware pinout, and your AI agent designs the board with EasyGerber. Your agent places catalog parts and EasyGerber routes the copper on up to eight layers. Download Gerber, drill, BOM, placement, or editable board files. Guest boards need no account.
 
-This repository holds what your agent needs to connect: settings for each client, the EasyGerber workflow skill, icons, and a small installer for Codex. Layout, routing, and scoring run on EasyGerber's servers.
+This repository holds what your agent needs to connect: settings for each client, the EasyGerber workflow skill, icons, and a small installer for Codex.
 
-Version 0.3.21 · [npm package](https://www.npmjs.com/package/@easygerber/agent-plugin) · [MIT license](https://github.com/EasyGerber/easygerber-agent-plugin/blob/HEAD/LICENSE) · [Docs and support](https://easygerber.com/agents)
+Version 0.3.22 · [npm package](https://www.npmjs.com/package/@easygerber/agent-plugin) · [MIT license](https://github.com/EasyGerber/easygerber-agent-plugin/blob/HEAD/LICENSE) · [Docs and support](https://easygerber.com/agents)
+
+**New in 0.3.22** · [Explore three boards routed with EGT-4 Orion](https://www.easygerber.com/blog/egt-4-orion) or ask your agent to reroute an older design with its parts in place.
 
 ## Start without signing up
 
@@ -19,6 +21,12 @@ https://www.easygerber.com/api/mcp
 Your agent can search parts and create a board right away, with no account, API key, or token to set up. Sign in when you want boards saved to your account.
 
 Clients that must sign in during setup (Grok, Cursor, and Antigravity) use `https://www.easygerber.com/api/mcp/account` instead. The two URLs have separate sign-ins, so don't copy tokens between them. For a guest connection, leave authentication unset. A saved sign-in that stops working asks you to sign in again; it never falls back to guest mode.
+
+## Updating an older MCP client
+
+For new integrations, use `boardRef` for board operations. Keep the same private reference and request ID when retrying a creation. For an existing account board, use the reference returned by `list_boards`. Keep existing guest credentials private and use the original connection to save that board to your account before retiring the connection.
+
+Older board ID and guest credential inputs remain supported. We’ll give at least 90 days’ notice before retiring them. No removal date has been set.
 
 ## Install
 
@@ -60,7 +68,7 @@ Use `/mcp` to see the connection and to sign in to your EasyGerber account.
 Requires Node.js 22 or newer.
 
 ```sh
-npx @easygerber/agent-plugin@0.3.21 setup
+npx @easygerber/agent-plugin@0.3.22 setup
 ```
 
 Setup installs the EasyGerber skill in `~/.agents/skills/easygerber` and adds an `easygerber` server to `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`). It keeps your other settings and changes no project files. Add `--dry-run` to see the changes first, and run `doctor` later to check the installation. Restart Codex afterward.
@@ -220,13 +228,13 @@ If your agent can't reach EasyGerber, open a [GitHub issue](https://github.com/E
 For the Codex installer, run setup with the new version and restart Codex:
 
 ```sh
-npx @easygerber/agent-plugin@0.3.21 setup
+npx @easygerber/agent-plugin@0.3.22 setup
 ```
 
 Setup only updates files it installed that you haven't changed. If it finds a changed file or a conflicting `easygerber` entry, it stops and leaves them alone. To remove the plugin:
 
 ```sh
-npx @easygerber/agent-plugin@0.3.21 uninstall
+npx @easygerber/agent-plugin@0.3.22 uninstall
 ```
 
 Uninstall removes only the unchanged files and connection it installed. It doesn't sign you out: revoke access in Codex or EasyGerber. Both commands accept `--dry-run`.

@@ -53,7 +53,7 @@ const updateArgs = {
 
 ## Place the board
 
-Supply the size and every new footprint position in `boardEdits`. EGT-3 Lyra routes copper between those footprints. Use app-visible settings and allow the service to supply footprints, available 3D models and hidden manufacturing constraints, including for test coupons.
+Supply the size and every new footprint position in `boardEdits`. EasyGerber routes copper between those footprints. Use app-visible settings and allow the service to supply footprints, available 3D models and hidden manufacturing constraints, including for test coupons.
 
 - Set a rectangle’s `boardEdits.settings.width` and `height` in mm (default corner radius 2 mm). For a circle, set `outlineKind: "circle"` and `diameter`.
 - Choose `layers: "auto"` to let the router choose the layer count, or select a fixed stack with `layers: 1`, `2`, `4`, `6`, or `8`. Available stacks depend on the routing engine.
@@ -70,7 +70,15 @@ Supply the size and every new footprint position in `boardEdits`. EGT-3 Lyra rou
 
 `boardEdits.partClearances` uses `partId`. A new item requires `clearanceMm` (front, back, left, right in the part's local frame), `linked`, `restrictions` and `copperLayers`. Linked distances must match. The `enabled` field defaults to true.
 
-`boardEdits.keepouts` uses `id`. An antenna keepout on both faces of a two-layer board could use the following entry in `keepouts.upsert`.
+For a board-etched 2.4 GHz antenna, use `boardEdits.printedAntennas.upsert`. Choose `ti-an043` (15.2 × 5.2 mm) or `ti-dn007` (28.58 × 7.52 mm). For example, on a 30 mm tall rectangle with a clear north edge and nets named ANT and GND, use
+
+```json
+{ "id": "AE1", "design": "ti-an043", "x": 4, "y": 24.8, "rotationDeg": 0, "side": "top", "feedNet": "ANT", "groundNet": "GND" }
+```
+
+Place the feed after the RF matching network and keep ground behind the antenna. Leave both faces clear. Copper and all-layer clearance are automatic. A newly assigned single-ended feed defaults to 50 Ω if unset. Keep any existing target unless asked to change it. Set a custom value with `targetImpedanceOhms` on the feed connection. Use the same ID for edits and `printedAntennas.remove` for removal. Check the reference design, matching and tuning on the actual board. Avoid adding an extra antenna to a module with one built in.
+
+`boardEdits.keepouts` uses `id`. A module antenna keepout on both faces of a two-layer board could use the following entry in `keepouts.upsert`.
 
 ```json
 {
