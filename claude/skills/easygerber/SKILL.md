@@ -1,35 +1,20 @@
 ---
 name: easygerber
-description: Create, inspect, revise, export, or explicitly delete EasyGerber circuit boards, or submit user-requested EasyGerber feedback, using its remote MCP tools. Use for EasyGerber board work, bug reports, and feature requests; ordinary firmware-only edits do not require this skill.
+description: Create, inspect, revise, export, or explicitly delete EasyGerber circuit boards, or submit user-requested EasyGerber feedback, using its remote MCP tools. Use for EasyGerber board work, bug reports, and feature requests. Ordinary firmware-only edits do not require this skill.
 ---
 
 # EasyGerber board design
 
-Use the connected EasyGerber tools and their current schemas. Hosts may prefix tool names. Use the host sign-in flow. Never ask for credentials in chat or read them from project files.
+Use the connected tools and their current schemas. Use host sign-in when needed. Never request or read credentials.
 
-## Build or revise a board
+1. Map the request and relevant firmware to signals, supplies and physical constraints. Resolve missing electrical choices. Use `search_parts` and verify facts, pins and geometry. Keep published catalog IDs, footprints and available 3D models. Include `boardRef` for a strict Part List.
+2. For `create_board`, generate a private `boardRef` of `egbr1_` plus 32 cryptographically random bytes encoded as unpadded base64url. Send the name, complete schematic in `intent` and board size and placements in `boardEdits`. For repeated circuits, use `intent.blocks`. Inherit app defaults and hidden manufacturing constraints. Choose each printed label's side or exact position. Honor omissions.
+3. Use `update_board` with the latest `expectedRevision`. Send only changed items in `boardEdits` or `intent.changes`. Include every connected pad for each changed part and position new parts. Use `get_board` for missing state. Preserve unrelated circuitry and labels.
+4. Saves route and check automatically. While `pollAfterSeconds` is present, wait that interval and read `get_board`. Report draft `placementConflicts` and blocking issues in `validation`. A null check is unknown. Report nonblocking `placementIssues`. Move labels or parts for these warnings only at the user's request.
+5. Use `export_board` for an editable `.egb` or a manufacturing ZIP. Return complete private links only to the user. Offer the guest `saveToAccount` link. Save to an account, delete a specified board, purchase or share publicly only on explicit request.
 
-1. Identify signals, supplies, connectors and physical constraints from the request and relevant firmware. Send only the board data needed. Resolve missing electrical choices that affect the design.
-2. Use `search_parts` with known filters and electrical requirements. Check the returned facts and pins. If the selected part lacks needed information, call `get_part` or consult its datasheet at the specified operating conditions. Preserve published catalog IDs, pins, footprints and available 3D models. Include the board's `boardRef` on lookups for a strict Part List.
-3. For a new board, generate one private `boardRef` as `egbr1_` followed by 32 cryptographically random bytes encoded as unpadded base64url. Call `create_board` with it, a fresh UUID `requestId`, a name, the complete schematic in `intent`, and the board size and every footprint position in `boardEdits`. EasyGerber routes between your placements. Use app defaults for other settings and hidden manufacturing constraints, including for test coupons.
-4. For an existing board, use its current revision with `update_board`. Read `get_board` if you need the latest revision or schematic. Send `boardEdits` for a physical change. For a board-etched 2.4 GHz antenna, use `boardEdits.printedAntennas` as described in [the workflow](references/workflow.md). For a schematic change, start from the returned `intent` and include everything to keep.
-5. Choose each printed label's position. Honor requests for all, none or selected labels. Otherwise prioritize connectors, ICs, switches and serviceable parts where space permits. Report nonblocking `placementIssues` from saves, checks or exports. Move a label or part to resolve a warning only at the user's request.
-6. A save normally returns the routed board and its check. Report any blocking issues from `validation`. If it returns `pollAfterSeconds`, follow the returned generation `id` with `get_generation`. Use `get_board({ boardRef, includePreview: true })` for a picture of the current layout. Return the requested board link or export. For a guest board, also offer the returned `saveToAccount.label` and complete `saveToAccount.url` so the user can find it in My Boards.
+Keep the same `boardRef` across turns. Keep it and original arguments out of messages, logs and source files. Use a fresh UUID `requestId` for each new write that takes one. Retry lost responses with identical arguments and ID.
 
-The [workflow reference](references/workflow.md) includes tested create and edit examples, placement, a table for interpreting save results, undo, and the differences between a manufacturing ZIP and an editable `.egb` backup.
+Use `submit_feedback` only with user agreement. Send only the approved message. Include `contactEmail` only with explicit consent for an anonymous reply. Get separate consent before posting publicly to GitHub Issues in the EasyGerber/easygerber-agent-plugin repository.
 
-## Access and recovery
-
-Use the valid connected account when present. Public catalog search and a new private board can start anonymously. Use `list_boards` to find an existing account board and keep its returned `boardRef`. New account boards are personal unless organization work is requested. Use `get_profile` when identity matters and `list_organizations` when choosing an organization.
-
-Keep `boardRef`, the original creation request and its `requestId` in private tool state across executions. If the first response is lost, replay the identical request. Generate a new request ID for changed arguments. The private viewer URL is for the user. Keep the reference itself out of messages, source files and logs. For missing access, recover the original reference or reconnect the owning account. A rejected credential needs reconnection.
-
-When the user asks to keep a private board in their account, wait for any running layout and call `save_board_to_account` while connected to that account. Return the account board link. Continue using the **same `boardRef`** and the returned `revision`. A saved account copy can have a current layout and an empty job history.
-
-## Deletion and feedback
-
-Use `delete_board` only for an explicit request to delete a specified account board. It needs separate `boards:delete` consent, appropriate ownership and a current revision. Only `{ boardId, deleted: true }` confirms deletion. Keep private guest boards out of this flow.
-
-Use `submit_feedback` only when the user requests or agrees to send feedback. Send the approved message and return its receipt. Keep transcripts, diagnostics, board data and private links out of the report. Feedback can be anonymous. If the service is unavailable, offer GitHub Issues in the EasyGerber/easygerber-agent-plugin repository and get the user's agreement before posting publicly. The workflow covers recovery, limits and permissions.
-
-Keep board and export links private to the user. Purchasing fabrication and public sharing require separate instructions.
+See [the workflow](references/workflow.md) for examples, placement, undo, account access, permissions and recovery.

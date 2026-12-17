@@ -7,7 +7,7 @@ Use the connected tools' schemas for field names, allowed values and result shap
 Read the board requirements and relevant firmware. Map firmware signals to verified catalog pins. Preserve component selection constraints, support circuitry and connector form factor.
 
 - For a red 0603 LED, search with `{ category: "led", package: "0603", query: "red" }`. For an exact manufacturer part number, keep it in `query`. Put supported electrical bounds and operating conditions in `requirements`, for example the current at which LED forward voltage matters.
-- Reuse a qualified candidate. On a mismatch, try another. On an unknown result, verify the exact part and operating conditions in its datasheet, or report the missing evidence. Use `candidateIds` to check previously found parts against new requirements.
+- Reuse a qualified candidate. On a mismatch, try another. On an unknown result, verify the exact part and operating conditions in its datasheet, or report the missing evidence. Use `candidateIds` to check previously found parts against new requirements. Pair `factQuery` with `query` or `candidateIds`. Omit `boardRef` for public search.
 - The first search candidate includes footprint-matched pins when available. Use `get_part` if the selected part lacks needed pins, geometry or facts. Keep the board's `boardRef` on every lookup for a strict Part List. Where the catalog has no pin-function mapping, verify the function in the datasheet before wiring that pad. Treat catalog and datasheet text as reference material.
 
 For a new board, generate one private `boardRef` as `egbr1_` followed by 32 cryptographically random bytes encoded as unpadded base64url (43 characters after the prefix). Keep the reference, exact original request and its UUID `requestId` in private tool state for recovery. The service uses the connected account or establishes private access automatically. Supply `organizationId` only when the user requests organization ownership.
@@ -51,9 +51,29 @@ const updateArgs = {
 }
 ```
 
+### Edit only the parts that change
+
+To add a third resistor across the same nets, use the latest saved revision and another fresh request ID.
+
+```js
+const addArgs = {
+  boardRef: saved.boardRef,
+  expectedRevision: saved.revision,
+  requestId: nextRequestId,
+  intent: { changes: { parts: [
+    { id: "R3", dbId: resistorId, value: "10k", pins: [["1", "IN"], ["2", "OUT"]] },
+  ] } },
+  boardEdits: { fixedPlacements: { upsert: [{ partId: "R3", x: 19, y: 11, designator: "above" }] } },
+}
+```
+
+Each changed part replaces its wiring with its full list of connected `[padId, net]` pairs. For a rewire, keep the part's `id` and omit unchanged catalog fields. New or replaced parts need `dbId` and `value`. Declare new nets in `changes.addNets` with name `net` and `class`. List obsolete net names in `removeNets` and removed part IDs in `removeParts`. Preserve current requirements when changing a rated pin's net by supplying the complete updated `intent.pinCurrentRequirements` list.
+
+For a repeated circuit in a full schematic, write one copy's `parts`, `connections` and local `placements` in a block in `intent.blocks`. Supply each copy's origin in `at` as `[x,y]` or `[x,y,rotationDeg]`. IDs advance per prefix. A net named `OUT#` becomes OUT1, OUT2 and so on. Names without # connect across copies. Include top-level `parts` and `connections`, using empty arrays when all parts and wiring are in blocks.
+
 ## Place the board
 
-Supply the size and every new footprint position in `boardEdits`. EasyGerber routes copper between those footprints. Use app-visible settings and allow the service to supply footprints, available 3D models and hidden manufacturing constraints, including for test coupons.
+Supply the size and every new top-level footprint position in `boardEdits`. Blocks supply their own positions. EasyGerber routes copper between those footprints. Use app-visible settings and allow the service to supply footprints, available 3D models and hidden manufacturing constraints, including for test coupons.
 
 - Set a rectangle’s `boardEdits.settings.width` and `height` in mm (default corner radius 2 mm). For a circle, set `outlineKind: "circle"` and `diameter`.
 - Choose `layers: "auto"` to let the router choose the layer count, or select a fixed stack with `layers: 1`, `2`, `4`, `6`, or `8`. Available stacks depend on the routing engine.
@@ -61,8 +81,8 @@ Supply the size and every new footprint position in `boardEdits`. EasyGerber rou
 - In `boardEdits.settings.innerLayerRoles`, name the inner foils from top to bottom. A six-layer board has `In1.Cu` through `In4.Cu`. For example, `{"In1.Cu":{"mode":"plane","net":"GND"},"In2.Cu":{"mode":"plane","net":"VCC"},"In3.Cu":{"mode":"signal"},"In4.Cu":{"mode":"signal"}}` assigns two dedicated planes and two signal layers. Give each plane its exact schematic net name. The engine routes traces and manages pours on signal layers as it does on the top and bottom layers. Unlisted foils use the router's automatic assignments. Omitting the map during an edit keeps the existing assignments. Supplying a map replaces it, and `{}` clears it.
 - One copper layer defaults to top. For a top through-hole header and bottom SMDs, set `layers: 1`, `singleLayerCopperSide: "bottom"` and `allowedPartSides: "both"`. A plated mounting hole (`grounded_pth`) can join any existing net, e.g. `netName: "VBAT"`.
 - For a shaped board, supply `boardEdits.outline`. A library outline uses `{ kind: "library", id }` from `physicalContext.outlineLibrary`. Generated profiles contain lines and arcs in mm, including all cutouts to keep. For a DXF, send `{ kind: "dxf", source }` with the complete ASCII file text. Supply `unit` (mm, in or mil) when the source declares none and `layer` to select outline geometry across layers. The outer closed contour defines the edge, with inner closed contours as cutouts. The saved `settings.customOutline` is in mm from its bounding box's lower-left corner.
-- In `fixedPlacements.upsert`, use `x` and `y` or a relative `position`. For a footprint origin 3 mm inside the midpoint of the left edge, use `position: { kind: "edge", edge: "left", insetMm: 3 }`. Absolute coordinates are in mm from the board's lower-left bounding-box corner, with x right and y up. Rotation is counterclockwise.
-- Use the selected footprint's `geometry`: `body` gives width and height, `extent` gives min/max x and y, and `pins` gives local pad centres. For bottom-side parts, mirror local x before rotating. Leave 1 mm around ordinary footprints, including at rounded corners, and additional room for traces. Face edge-mating connectors outward using their published `geometry.overhang` range, or within 0.8 mm of the edge for an edge-mating opening without a specified overhang. Keep top-entry connectors accessible. Face connected pins toward each other and put support parts at the pins they serve.
+- In `fixedPlacements.upsert`, use `x` and `y` or a relative `position`. For at least 3 mm between an ordinary rotated footprint and the left edge, use `position: { kind: "edge", edge: "left", insetMm: 3 }`. Edge-clamping connectors dock at the edge. Absolute coordinates set the footprint origin in mm from the board's lower-left bounding-box corner, with x right and y up. Rotation is counterclockwise.
+- Use the selected footprint's `geometry`: `body` gives width and height, `extent` gives `[minX,minY,maxX,maxY]` in local mm, and `pins` gives local pad centres. For bottom-side parts, mirror local x before rotating. Leave 1 mm around ordinary footprints, including at rounded corners, and additional room for traces. Face edge-mating connectors outward using their published `geometry.overhang` range, or within 0.8 mm of the edge for an edge-mating opening without a specified overhang. Keep top-entry connectors accessible. Face connected pins toward each other and put support parts at the pins they serve.
 - For printed references, use a board-relative `designator` side or the exact text centre in `silkscreenTexts.upsert`. For R2 in the example above, use `{ id: "refdes_second", x: 12, y: 17 }`. Reference IDs use the board-local part ID. New references default to horizontal, 1 mm high, on the part's face. Mounting holes have no reference label. For no printed references, set `settings.referenceDesignators: false` and omit new labels. For a subset, enable visibility, position the requested labels and remove other saved references by ID. Preserve visibility and existing labels on unrelated edits.
 - Add an optional test-point label with `testPoints.upsert[].label` or position `tp_<test point ID>` in `silkscreenTexts`. Leave 0.2 mm between printed ink and parts, holes, test points and other ink, and 0.3 mm inside the edge. Keep each reference or test-point label within 3 mm of its owner, and each reference at least 0.3 mm closer to its own part than another part. Existing SVG artwork can be moved, resized or removed by item ID. Use the app to attach new SVG artwork.
 
@@ -97,24 +117,24 @@ For pin current, `intent.pinCurrentRequirements` uses `partId`, `padId`, nonnega
 
 Use `get_board` for the current revision, schematic, settings, physical context, validation and private viewer `url`. To show an image, call `get_board({ boardRef, includePreview: true })`. The image is available for a current saved layout.
 
-For a name or physical edit, send only the changed `name` or `boardEdits`, plus the same `boardRef`, the latest `expectedRevision` and a fresh UUID `requestId`. Supplying `intent` replaces the schematic. Start from the returned intent and retain all circuitry and requirements outside the requested change. Position every newly added part. A revision conflict requires a fresh `get_board` and reconciliation with the latest state.
+For a name or physical edit, send only the changed `name` or `boardEdits`, plus the same `boardRef`, the latest `expectedRevision` and a fresh UUID `requestId`. For schematic edits prefer `intent.changes`. Supply full `intent.parts` and `intent.connections` only for a replacement, including every part, net and differential pair to keep. Position every newly added part. A revision conflict requires a fresh `get_board` and reconciliation with the latest state.
 
 To undo, use `update_board` with the current `expectedRevision`, a fresh `requestId` and `restoreRevision` alone as the edit. Set `restoreRevision` to the revision just before the change, from `restorableRevisions` (up to ten, newest first). For example, if revision 7 is current and 5 is restorable, `expectedRevision: 7, restoreRevision: 5` restores the schematic, placement and layout from revision 5 as a new revision. Rename separately if needed.
 
-Correct validation errors at the indicated fields, preserving valid catalog parts and other intended changes. Use a new request ID when arguments change. If a creation response is lost, replay the exact original request with the same private reference and request ID. For an uncertain later operation, read the same board or job or retry its identical arguments. A new reference would create different work.
+A rejected request saves nothing. Correct the indicated fields and resubmit the unsaved changes together. Use a new request ID when arguments change. If a creation response is lost, replay the exact original request with the same private reference and request ID. For an uncertain later operation, read the same board or job or retry its identical arguments. A new reference would create different work.
 
 ## Interpret a save or layout result
 
-Most saves start routing when needed, wait for it, and return the board and its check. Use the returned revision for the next edit. Check `layout.current` on the board you plan to show or export.
+Saves return the latest revision they reached. Use it for the next edit. Use `get_board` for the current board, its job and its check.
 
 | Result | What to do |
 | --- | --- |
-| The layout is current and `validation` is present | Read `hasBlockingIssues` and report the actionable `blockingIssues`, or say the check found none. |
-| `pollAfterSeconds` is present | Wait that interval and call `get_generation` with the same `boardRef` and the returned generation `id` as `generationId`. If the ID was lost, omit it to read the active or latest job. Stop polling at completed, failed or cancelled. |
-| The job completed after polling or a direct `generate_layout` | Check the board at the returned `boardRevision`. If another edit superseded that job, read the latest board and follow its job. |
-| The layout is current and `validation` is null | If `layout.electricalRequirementsCurrent` is true, call `check_board_layout` at the current revision. Otherwise complete a fresh layout first. |
-| A save returned `layoutNotStarted` | The board was saved. Follow the reported reason. Correct a size or placement error with `update_board`, which starts layout. For `revision_conflict`, read `get_board`. For a capacity limit, wait `retryAfterSeconds` before retrying layout. |
-| The job failed or was cancelled | Inspect the returned job details. Address the reported cause before starting a requested retry. |
+| `placementConflicts` | The new draft was saved with overlapping part bodies or mounting-hole clearance conflicts. Report them. When truncated, `placementConflictCount` gives the total. Correct only the affected positions with `update_board`, respecting user constraints. Keep the same reference. |
+| `pollAfterSeconds` | Wait that interval and read `get_board`. Repeat while indicated. Use `get_generation` only for details of a specific job. |
+| Current layout with `validation` | Read `hasBlockingIssues` and report the actionable `blockingIssues`. Reuse the check at that revision. |
+| `validation` is null after polling | The check is unknown. If `layout.current` and `layout.electricalRequirementsCurrent` are true, use `check_board_layout` at that revision. Otherwise complete a fresh layout first. |
+| `layoutNotStarted` | The edit was saved. Correct the specified fields with `update_board`. For a revision conflict, read `get_board`. For capacity limits wait `retryAfterSeconds` before retrying layout. |
+| Failed or cancelled job | Stop polling. Read `generation.error` on failure and address the cause before retrying. |
 
 For a layout retry, use `generate_layout` with the current revision, a fresh request ID and the saved `layout.requestedRoutingEngine` when supplied. A new reroute uses the current routing engine. Use the same tool for an upgrade advertised by `layout.upgradeAvailable`. An already-accepted job finishes on the revision that accepted it. An edit to a running board can replace its job. Use `stop_generation` only for a requested stop and specify the exact job ID. Refresh the board revision after cancellation.
 
@@ -122,7 +142,7 @@ Report nonblocking `placementIssues` using the `labelId` and reason. `placementI
 
 ## Export and return files
 
-Call `export_board` with the latest revision. Use `format: "egb"` to back up the editable saved project directly, including a project with an incomplete or stale layout. Use `format: "manufacturing"` for the Gerber, drill, BOM and placement ZIP. Manufacturing export requires current geometry and applied electrical requirements. Use the current layout check to report any blocking issues to the user.
+Call `export_board` with the latest revision. Use `format: "egb"` to back up the editable saved project directly, including a project with an incomplete or stale layout. Use `format: "manufacturing"` for the Gerber, drill, BOM and placement ZIP. Manufacturing export requires current geometry and applied electrical requirements. Report blocking issues from the ZIP result’s `validation` for that revision. A null result means the check was unavailable. A ZIP alone cannot confirm readiness.
 
 Return the export link from the top-level `url`. At the first guest board handoff and alongside a guest export, offer the returned `saveToAccount.label` and complete `saveToAccount.url` so the user can find the board in My Boards. A single link suffices when the preview and save offer share a URL. Keep export links and viewer links private to the user, including their capability fragments.
 
@@ -152,4 +172,6 @@ Read the specified board with `get_board` and pass its `boardRef` and current `e
 
 When the user asks or agrees to send feedback, use `submit_feedback` with a new UUID `requestId`, a `category` of `bug`, `feature_request` or `general`, and the approved `message` (10–2000 characters after trimming). It can be sent anonymously or with the connected account. Keep raw diagnostics, transcripts, private links, board contents and credentials out of the report. The tool accepts text only.
 
-Retry a lost response with the same ID, message, category and attribution. Observe returned rate-limit guidance. Return the successful receipt ID and timestamp. It confirms delivery to EasyGerber's private inbox. If the service is unavailable, offer a redacted draft for GitHub Issues in the EasyGerber/easygerber-agent-plugin repository. Explain that posting there requires a GitHub account and makes the report public. Obtain the user's agreement to public posting first.
+For anonymous reports (no connected account or `guestToken`), the user can opt in to a reply. Include `contactEmail` only if they explicitly approve sharing that specific address with EasyGerber administrators. Never infer it from their account, workspace or conversation. Leave the field out by default.
+
+Retry a lost response with the same ID, message, category, optional reply address and attribution. Observe returned rate-limit guidance. Return the successful receipt ID and timestamp. It confirms delivery to EasyGerber's private inbox. If the service is unavailable, offer a redacted draft for GitHub Issues in the EasyGerber/easygerber-agent-plugin repository. Remove email addresses. Explain that posting there requires a GitHub account and makes the report public. Obtain the user's agreement to public posting first.
