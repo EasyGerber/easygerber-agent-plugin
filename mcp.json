@@ -8,6 +8,8 @@
         "com.openai": {
           "auth": {
             "type": "mixed",
+            "authorizationUrl": "https://www.easygerber.com/api/auth/oauth2/authorize",
+            "tokenUrl": "https://www.easygerber.com/api/auth/oauth2/token",
             "client": {"mode": "provided", "clientId": "AjOfIMjRZXJjsTJlNseULYxpjBIjphtQ", "tokenEndpointAuthMethod": "none"},
             "defaultScopes": ["boards:read", "boards:write", "boards:generate", "boards:export", "offline_access"]
           }

@@ -1,17 +1,21 @@
 ---
 name: easygerber
-description: Create, inspect, revise, export, or explicitly delete EasyGerber circuit boards, or submit user-requested EasyGerber feedback, using its remote MCP tools. Use for EasyGerber board work, bug reports, and feature requests. Ordinary firmware-only edits do not require this skill.
+description: Create, inspect, revise, export, or explicitly delete EasyGerber circuit boards, manage saved Part Lists, or submit user-requested EasyGerber feedback using its remote MCP tools. Use for EasyGerber boards, saved lists, bug reports, and feature requests. Ordinary firmware-only edits do not require this skill.
 ---
 
 # EasyGerber board design
 
 Use the connected tools and their current schemas. Use host sign-in when needed. Never request or read credentials.
 
+For saved Part Lists use `get_saved_part_list`. Use the obvious match without asking. Only on explicit request, use `create_saved_part_list` or `update_saved_part_list`. On `confirmation_required`, show the proposed change and wait for approval before retrying. A list edit leaves the board unchanged.
+
 1. Map the request and relevant firmware to signals, supplies and physical constraints. Resolve missing electrical choices. Use `search_parts` and verify facts, pins and geometry. Keep published catalog IDs, footprints and available 3D models. Include `boardRef` for a strict Part List.
 2. For `create_board`, generate a private `boardRef` of `egbr1_` plus 32 cryptographically random bytes encoded as unpadded base64url. Send the name, complete schematic in `intent` and board size and placements in `boardEdits`. For repeated circuits, use `intent.blocks`. Inherit app defaults and hidden manufacturing constraints. Choose each printed label's side or exact position. Honor omissions.
 3. Use `update_board` with the latest `expectedRevision`. Send only changed items in `boardEdits` or `intent.changes`. Include every connected pad for each changed part and position new parts. Use `get_board` for missing state. Preserve unrelated circuitry and labels.
 4. Saves route and check automatically. While `pollAfterSeconds` is present, wait that interval and read `get_board`. Report draft `placementConflicts` and blocking issues in `validation`. A null check is unknown. Report nonblocking `placementIssues`. Move labels or parts for these warnings only at the user's request.
 5. Use `export_board` for an editable `.egb` or a manufacturing ZIP. Return complete private links only to the user. Offer the guest `saveToAccount` link. Save to an account, delete a specified board, purchase or share publicly only on explicit request.
+
+For EGT-4.1 Orion, use `boardEdits.goldFingers` for card edges and `boardEdits.solderPads` for soldered wires. Both connect directly to named nets. Set `voltage` on connections only from known signed DC or sinusoidal AC RMS values. Voltage spacing applies between rated nets. Export boards with gold fingers only as editable `.egb` files.
 
 Keep the same `boardRef` across turns. Keep it and original arguments out of messages, logs and source files. Use a fresh UUID `requestId` for each new write that takes one. Retry lost responses with identical arguments and ID.
 

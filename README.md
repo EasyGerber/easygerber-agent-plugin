@@ -6,9 +6,9 @@ Describe a circuit or share your firmware pinout, and your AI agent designs the 
 
 This repository holds what your agent needs to connect: settings for each client, the EasyGerber workflow skill, icons, and a small installer for Codex.
 
-Version 0.3.22 · [npm package](https://www.npmjs.com/package/@easygerber/agent-plugin) · [MIT license](https://github.com/EasyGerber/easygerber-agent-plugin/blob/HEAD/LICENSE) · [Docs and support](https://easygerber.com/agents)
+Version 0.3.24 · [npm package](https://www.npmjs.com/package/@easygerber/agent-plugin) · [MIT license](https://github.com/EasyGerber/easygerber-agent-plugin/blob/HEAD/LICENSE) · [Docs and support](https://easygerber.com/agents)
 
-**New in 0.3.22** · [Explore three boards routed with EGT-4 Orion](https://www.easygerber.com/blog/egt-4-orion) or ask your agent to reroute an older design with its parts in place.
+**New in 0.3.24** · Design a plug-in card with gold fingers, add solder pads for wires, and set net voltages for spacing checks. [EGT-4.1 Orion](https://www.easygerber.com/blog/egt-4-1-orion) includes three cards you can explore. Boards with gold fingers currently export only as editable `.egb` files.
 
 ## Start without signing up
 
@@ -68,7 +68,7 @@ Use `/mcp` to see the connection and to sign in to your EasyGerber account.
 Requires Node.js 22 or newer.
 
 ```sh
-npx @easygerber/agent-plugin@0.3.22 setup
+npx @easygerber/agent-plugin@latest setup
 ```
 
 Setup installs the EasyGerber skill in `~/.agents/skills/easygerber` and adds an `easygerber` server to `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`). It keeps your other settings and changes no project files. Add `--dry-run` to see the changes first, and run `doctor` later to check the installation. Restart Codex afterward.
@@ -79,7 +79,7 @@ To work with your saved account boards, sign in:
 codex mcp login easygerber
 ```
 
-The sign-in asks for `boards:read`, `boards:write`, `boards:generate`, `boards:export`, and `offline_access`: everyday board work, but not deletion. The installer never asks for, reads, or stores your tokens.
+Sign-in requests `boards:read`, `boards:write`, `boards:generate`, `boards:export` and `offline_access` for boards and saved Part Lists. Board deletion requires separate permission. The installer never asks for, reads, or stores your tokens.
 
 ### VS Code Chat
 
@@ -198,6 +198,14 @@ As a guest, you can create one board per session, then edit, lay out, check, pre
 
 Signing in on the website doesn't sign in your agent: account work needs the agent's own sign-in. Signed-in work follows your account's plan limits, billing, and organization permissions. Agents get the full board workflow from the EasyGerber skill and the server's instructions.
 
+## Saved Part Lists
+
+Connect your account and ask your agent to use a saved list by name or to find the parts on your list. For example, “Use every part in my Motor Controller list.” Reading a list leaves the board's saved selection unchanged.
+
+Apps with board editing access can also create and edit saved Part Lists, including apps you’ve already connected. Ask your agent directly, for example “Add these two parts to my Motor Controller list.” Your organization role still applies. Review or disconnect apps in [Connected apps](https://easygerber.com/account/connections).
+
+Read-only connections stay read-only. Clients can also request the separate `part_lists:write` permission during authorization to edit lists without board editing access. Your agent will ask before replacing the full contents. To delete a list, use the Part Lists page on the website.
+
 ## Delete an account board
 
 Deleting a board is permanent: there's no restore, and it cancels jobs running on the board. Your agent deletes a board only when you explicitly ask, and only the board you name.
@@ -219,22 +227,24 @@ Only a `{ boardId, deleted: true }` response confirms a deletion. A `not_found` 
 
 ## Send feedback
 
-Ask your agent to send EasyGerber a bug report, feature request, or other feedback. It sends only a message you ask for or agree to, 10 to 2,000 characters, and never attaches transcripts, board files, credentials, or private links. It works without signing in. You get a receipt ID, which isn't a promise of a reply.
+Ask your agent to send EasyGerber a bug report, feature request, or other feedback. It sends a message you approve, 10 to 2,000 characters, and never attaches transcripts, board files, credentials, or private links. You get a receipt ID, which isn't a promise of a reply.
 
-If your agent can't reach EasyGerber, open a [GitHub issue](https://github.com/EasyGerber/easygerber-agent-plugin/issues). Issues are public, so leave out credentials, private links, and confidential board data.
+You can submit anonymously without an account or guest session. If you'd like a reply, you can explicitly ask your agent to include an email address with that report. Sharing it is optional and may identify you to EasyGerber administrators.
+
+If your agent can't reach EasyGerber, open a [GitHub issue](https://github.com/EasyGerber/easygerber-agent-plugin/issues). Issues are public, so leave out email addresses, credentials, private links, and confidential board data.
 
 ## Update and remove
 
 For the Codex installer, run setup with the new version and restart Codex:
 
 ```sh
-npx @easygerber/agent-plugin@0.3.22 setup
+npx @easygerber/agent-plugin@latest setup
 ```
 
 Setup only updates files it installed that you haven't changed. If it finds a changed file or a conflicting `easygerber` entry, it stops and leaves them alone. To remove the plugin:
 
 ```sh
-npx @easygerber/agent-plugin@0.3.22 uninstall
+npx @easygerber/agent-plugin@latest uninstall
 ```
 
 Uninstall removes only the unchanged files and connection it installed. It doesn't sign you out: revoke access in Codex or EasyGerber. Both commands accept `--dry-run`.
