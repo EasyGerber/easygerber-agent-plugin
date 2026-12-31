@@ -1,11 +1,11 @@
 ---
 name: easygerber
-description: Create, inspect, revise, export, or explicitly delete EasyGerber circuit boards, manage saved Part Lists, or submit user-requested EasyGerber feedback using its remote MCP tools. Use for EasyGerber boards, saved lists, bug reports, and feature requests. Ordinary firmware-only edits do not require this skill.
+description: Design a printed circuit board (PCB) with EasyGerber, from schematic and real catalog parts to a routed layout, 3D preview and Gerber files. Use when someone wants a circuit board designed, laid out, routed or made from an idea, a breadboard project, a parts list or firmware pin assignments, or wants Gerber files for one. Also use to edit, check, export or explicitly delete EasyGerber boards, manage saved Part Lists, or send EasyGerber feedback the user asked for. Ordinary firmware-only edits do not require this skill.
 ---
 
 # EasyGerber board design
 
-Use the connected tools and their current schemas. Use host sign-in when needed. Never request or read credentials.
+Use the connected tools and their current schemas. If the EasyGerber tools are missing, ask the user to connect EasyGerber under Connectors on the plugin's page, or with `/mcp` in Claude Code, then continue. Use host sign-in when needed. Never request or read credentials.
 
 For saved Part Lists use `get_saved_part_list`. Use the obvious match without asking. Only on explicit request, use `create_saved_part_list` or `update_saved_part_list`. On `confirmation_required`, show the proposed change and wait for approval before retrying. A list edit leaves the board unchanged.
 
@@ -15,7 +15,7 @@ For saved Part Lists use `get_saved_part_list`. Use the obvious match without as
 4. Saves route and check automatically. While `pollAfterSeconds` is present, wait that interval and read `get_board`. Report draft `placementConflicts` and blocking issues in `validation`. A null check is unknown. Report nonblocking `placementIssues`. Move labels or parts for these warnings only at the user's request.
 5. Use `export_board` for an editable `.egb` or a manufacturing ZIP. Return complete private links only to the user. Offer the guest `saveToAccount` link. Save to an account, delete a specified board, purchase or share publicly only on explicit request.
 
-For EGT-4.1 Orion, use `boardEdits.goldFingers` for card edges and `boardEdits.solderPads` for soldered wires. Both connect directly to named nets. Set `voltage` on connections only from known signed DC or sinusoidal AC RMS values. Voltage spacing applies between rated nets. Export boards with gold fingers only as editable `.egb` files.
+For EGT-4.1 Orion, use `boardEdits.goldFingers` for card edges and `boardEdits.solderPads` for soldered wires. Both connect directly to named nets. Set `voltage` on connections only from known signed DC or sinusoidal AC RMS values. Voltage spacing applies between rated nets. Gold fingers are included in editable `.egb` files and manufacturing ZIPs. Remind the user to confirm the contact finish and any bevel with their fabricator.
 
 Keep the same `boardRef` across turns. Keep it and original arguments out of messages, logs and source files. Use a fresh UUID `requestId` for each new write that takes one. Retry lost responses with identical arguments and ID.
 
