@@ -2,7 +2,7 @@
 
 Design circuit boards through VS Code Chat using published components and EasyGerber's hosted service. This extension adds the EasyGerber MCP connection, the shared `/easygerber` skill, and a short getting-started walkthrough.
 
-With EGT-4.1 Orion, ask for gold fingers on a card edge, solder pads for wires, or spacing checks between nets with known voltages. Boards with gold fingers currently export only as editable `.egb` files.
+With EGT-4.1 Orion, ask for gold fingers on a card edge, solder pads for wires, or spacing checks between nets with known voltages. Manufacturing ZIPs include gold fingers.
 
 ## Requirements and installation
 
@@ -19,7 +19,7 @@ code --install-extension easygerber.easygerber
 You can also install a reviewed release VSIX with **Extensions: Install from VSIX...** or:
 
 ```sh
-code --install-extension easygerber-vscode-extension-0.3.24.vsix
+code --install-extension easygerber-vscode-extension-0.3.26.vsix
 ```
 
 Open a new Chat session in Agent mode. Use `/easygerber` to load the PCB workflow, and keep normal tool approvals enabled. **MCP: List Servers** shows the extension's EasyGerber connection.

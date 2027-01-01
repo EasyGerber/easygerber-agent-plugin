@@ -6,9 +6,9 @@ Describe a circuit or share your firmware pinout, and your AI agent designs the 
 
 This repository holds what your agent needs to connect: settings for each client, the EasyGerber workflow skill, icons, and a small installer for Codex.
 
-Version 0.3.24 · [npm package](https://www.npmjs.com/package/@easygerber/agent-plugin) · [MIT license](https://github.com/EasyGerber/easygerber-agent-plugin/blob/HEAD/LICENSE) · [Docs and support](https://easygerber.com/agents)
+Version 0.3.26 · [npm package](https://www.npmjs.com/package/@easygerber/agent-plugin) · [MIT license](https://github.com/EasyGerber/easygerber-agent-plugin/blob/HEAD/LICENSE) · [Docs and support](https://easygerber.com/agents)
 
-**New in 0.3.24** · Design a plug-in card with gold fingers, add solder pads for wires, and set net voltages for spacing checks. [EGT-4.1 Orion](https://www.easygerber.com/blog/egt-4-1-orion) includes three cards you can explore. Boards with gold fingers currently export only as editable `.egb` files.
+**New in 0.3.26** · Boards with gold fingers can now be exported for manufacturing, not only as editable files. Your agent also gets clearer advice on how far apart to place parts. Explore three plug-in cards in [EGT-4.1 Orion](https://www.easygerber.com/blog/egt-4-1-orion).
 
 ## Start without signing up
 

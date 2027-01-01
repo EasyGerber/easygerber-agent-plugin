@@ -1,7 +1,7 @@
 {
   "name": "easygerber",
   "displayName": "EasyGerber",
-  "version": "0.3.25",
+  "version": "0.3.26",
   "description": "AI PCB design: describe a circuit and get its printed circuit board, with schematic, real parts, routed layout, 3D preview and Gerber files. Start from an idea or your firmware's pins.",
   "author": {
     "name": "EasyGerber",

@@ -15,7 +15,7 @@ For saved Part Lists use `get_saved_part_list`. Use the obvious match without as
 4. Saves route and check automatically. While `pollAfterSeconds` is present, wait that interval and read `get_board`. Report draft `placementConflicts` and blocking issues in `validation`. A null check is unknown. Report nonblocking `placementIssues`. Move labels or parts for these warnings only at the user's request.
 5. Use `export_board` for an editable `.egb` or a manufacturing ZIP. Return complete private links only to the user. Offer the guest `saveToAccount` link. Save to an account, delete a specified board, purchase or share publicly only on explicit request.
 
-For EGT-4.1 Orion, use `boardEdits.goldFingers` for card edges and `boardEdits.solderPads` for soldered wires. Both connect directly to named nets. Set `voltage` on connections only from known signed DC or sinusoidal AC RMS values. Voltage spacing applies between rated nets. Export boards with gold fingers only as editable `.egb` files.
+For EGT-4.1 Orion, use `boardEdits.goldFingers` for card edges and `boardEdits.solderPads` for soldered wires. Both connect directly to named nets. Set `voltage` on connections only from known signed DC or sinusoidal AC RMS values. Voltage spacing applies between rated nets. Gold fingers are included in editable `.egb` files and manufacturing ZIPs. Remind the user to confirm the contact finish and any bevel with their fabricator.
 
 Keep the same `boardRef` across turns. Keep it and original arguments out of messages, logs and source files. Use a fresh UUID `requestId` for each new write that takes one. Retry lost responses with identical arguments and ID.
 
